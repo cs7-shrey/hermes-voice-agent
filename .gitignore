@@ -1,0 +1,5 @@
+.env
+node_modules/
+.wrangler/
+.dev.vars
+test-audio.mp3

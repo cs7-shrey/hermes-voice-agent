@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HELM // voice link</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #060a07;
+  --panel: #0a120c;
+  --line: #16241a;
+  --green: #3dff7c;
+  --green-dim: #1d7a41;
+  --amber: #ffb347;
+  --amber-dim: #7a5a26;
+  --red: #ff5c5c;
+  --text: #b8d4c0;
+  --text-dim: #4e6a58;
+  --mono: "IBM Plex Mono", monospace;
+  --display: "VT323", monospace;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+/* scanlines + vignette atmosphere */
+body::before {
+  content: "";
+  position: fixed; inset: 0; z-index: 100; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px);
+  mix-blend-mode: multiply;
+}
+body::after {
+  content: "";
+  position: fixed; inset: 0; z-index: 101; pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%);
+}
+
+header {
+  display: flex; align-items: baseline; gap: 1rem;
+  padding: 1.1rem 1.6rem .9rem;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+h1 {
+  font-family: var(--display);
+  font-size: 2.2rem;
+  letter-spacing: .06em;
+  color: var(--green);
+  text-shadow: 0 0 12px rgba(61,255,124,.45);
+}
+.sub { color: var(--text-dim); font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; }
+#link-status { margin-left: auto; font-size: .72rem; letter-spacing: .18em; color: var(--text-dim); }
+#link-status .led {
+  display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--text-dim); margin-right: .5em; vertical-align: 1px;
+  transition: background .3s, box-shadow .3s;
+}
+#link-status.live .led { background: var(--green); box-shadow: 0 0 8px var(--green); animation: blink 2.4s infinite; }
+#link-status.connecting .led { background: var(--amber); box-shadow: 0 0 8px var(--amber); animation: blink .6s infinite; }
+#link-status.error .led { background: var(--red); box-shadow: 0 0 8px var(--red); }
+@keyframes blink { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+
+main { flex: 1; display: flex; min-height: 0; }
+
+/* ---- left: mic column ---- */
+#mic-col {
+  width: 340px; min-width: 280px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1.6rem; border-right: 1px solid var(--line);
+  padding: 2rem 1rem;
+  position: relative;
+}
+#mic-col::before { /* faint grid */
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% 40px,
+    linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 40px 100%;
+  opacity: .25;
+}
+#mic {
+  --level: 0;
+  position: relative; z-index: 1;
+  width: 168px; height: 168px; border-radius: 50%;
+  background: var(--panel);
+  border: 2px solid var(--green-dim);
+  color: var(--green);
+  font-family: var(--display); font-size: 1.5rem; letter-spacing: .1em;
+  cursor: pointer;
+  transition: border-color .3s, color .3s, transform .15s;
+  outline: none;
+}
+#mic:hover { transform: scale(1.03); }
+#mic:active { transform: scale(.97); }
+#mic .ring {
+  position: absolute; inset: -14px; border-radius: 50%;
+  border: 2px solid transparent;
+  pointer-events: none;
+  transition: border-color .3s;
+}
+#mic.live { border-color: var(--green); box-shadow: 0 0 30px rgba(61,255,124,.25), inset 0 0 24px rgba(61,255,124,.08); }
+#mic.live .ring {
+  border-color: rgba(61,255,124,.5);
+  transform: scale(calc(1 + var(--level) * .22));
+  transition: transform .08s linear;
+}
+#mic.connecting { border-color: var(--amber); color: var(--amber); animation: blink .7s infinite; }
+#mic.speaking { border-color: var(--green); }
+#mic-hint { z-index: 1; color: var(--text-dim); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; text-align: center; }
+
+/* task board */
+#tasks { z-index: 1; width: 100%; max-width: 260px; display: flex; flex-direction: column; gap: .45rem; }
+#tasks .task {
+  display: flex; align-items: center; gap: .6rem;
+  border: 1px solid var(--amber-dim); background: rgba(255,179,71,.04);
+  padding: .45rem .7rem; font-size: .72rem; letter-spacing: .06em;
+  color: var(--amber);
+  animation: taskin .3s ease-out;
+}
+@keyframes taskin { from { opacity: 0; transform: translateY(6px) } }
+#tasks .task .dot {
+  width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+  background: var(--amber); box-shadow: 0 0 6px var(--amber); animation: blink .8s infinite;
+}
+#tasks .task.done { color: var(--green); border-color: var(--green-dim); background: rgba(61,255,124,.04); }
+#tasks .task.done .dot { background: var(--green); box-shadow: 0 0 6px var(--green); animation: none; }
+#tasks .task.error { color: var(--red); border-color: #5a2626; }
+#tasks .task.error .dot { background: var(--red); animation: none; }
+
+/* ---- right: transcript ---- */
+#feed-wrap { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+#feed-head {
+  padding: .7rem 1.4rem; font-size: .7rem; letter-spacing: .2em;
+  color: var(--text-dim); text-transform: uppercase; border-bottom: 1px solid var(--line);
+}
+#feed { flex: 1; overflow-y: auto; padding: 1.2rem 1.4rem; display: flex; flex-direction: column; gap: .85rem; }
+#feed::-webkit-scrollbar { width: 6px; }
+#feed::-webkit-scrollbar-thumb { background: var(--line); }
+.entry { max-width: 72ch; animation: taskin .25s ease-out; }
+.entry .who { font-size: .66rem; letter-spacing: .18em; text-transform: uppercase; margin-bottom: .25rem; }
+.entry .body { font-size: .86rem; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+.entry.you .who { color: var(--text-dim); }
+.entry.you .body { color: var(--text); }
+.entry.helm .who { color: var(--green); }
+.entry.helm .body { color: #d9efe0; text-shadow: 0 0 6px rgba(61,255,124,.12); }
+.entry.hermes .who { color: var(--amber); }
+.entry.hermes .body {
+  color: #e8d8bd; border-left: 2px solid var(--amber-dim);
+  padding-left: .8rem; font-size: .78rem;
+}
+.entry.sys .body { color: var(--text-dim); font-size: .72rem; font-style: italic; }
+#feed .empty { color: var(--text-dim); font-size: .78rem; margin: auto; text-align: center; line-height: 2; }
+</style>
+</head>
+<body>
+<header>
+  <h1>HELM</h1>
+  <span class="sub">voice link // hermes agent</span>
+  <span id="link-status"><span class="led"></span><span id="link-text">OFFLINE</span></span>
+</header>
+<main>
+  <div id="mic-col">
+    <button id="mic" aria-label="Toggle voice link"><span class="ring"></span><span id="mic-label">TALK</span></button>
+    <div id="mic-hint">press to open voice link<br>press again to close</div>
+    <div id="tasks"></div>
+  </div>
+  <div id="feed-wrap">
+    <div id="feed-head">transmission log</div>
+    <div id="feed"><div class="empty">no transmissions yet<br>open the link and speak</div></div>
+  </div>
+</main>
+<audio id="remote-audio" autoplay></audio>
+<script src="/app.js"></script>
+</body>
+</html>
