@@ -3,6 +3,8 @@
   "name": "helm-k4x9w2",
   "main": "src/worker.js",
   "compatibility_date": "2026-07-01",
+  // site taken down after demo — flip to true and `npx wrangler deploy` to bring it back
+  "workers_dev": false,
   "assets": {
     "directory": "./public",
     "run_worker_first": ["/api/*"]
